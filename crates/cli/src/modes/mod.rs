@@ -13,6 +13,8 @@ pub mod shallenge;
 #[cfg(feature = "solana")]
 pub mod solana;
 
+#[cfg(feature = "ml-dsa-public-key")]
+pub mod ml_dsa_public_key;
 #[cfg(feature = "p256-public-key")]
 pub mod p256_public_key;
 #[cfg(feature = "p256-signature")]
@@ -27,7 +29,8 @@ pub(crate) mod rsa_keys;
     any(
         feature = "p256-public-key",
         feature = "p256-signature",
-        feature = "rsa-pss"
+        feature = "rsa-pss",
+        feature = "ml-dsa-public-key"
     )
 ))]
 pub(crate) mod tests;

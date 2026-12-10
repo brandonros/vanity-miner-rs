@@ -13,6 +13,7 @@ Vanity address, key, and signature search in Rust. Backends: CPU and NVIDIA CUDA
 | `p256-public-key` | `p256-public-key-vanity` |
 | `p256-signature` | `p256-signature-vanity` |
 | `rsa-pss` | `rsa-pss-signature-vanity` |
+| `ml-dsa-public-key` | `ml-dsa-public-key-vanity` |
 
 ## Toolchain
 
@@ -30,6 +31,18 @@ cargo build -p vanity-miner --release --locked --no-default-features --features 
 Combine mode features with commas. Run `<command> --help` for its options.
 Address searches accept `--prefix` and `--suffix`; signature searches also need
 `--key` and `--message`. Matches print to stdout; Ctrl-C stops the search.
+
+### ML-DSA-65
+
+`ml-dsa-public-key-vanity --prefix <hex>` searches FIPS 204 key-generation
+seeds. The first 32 public-key bytes are `rho = SHAKE256(seed || 6 || 5)`, so a
+candidate costs one HMAC and one SHAKE256; up to 64 hex digits, prefix only.
+Each match is rebuilt with the RustCrypto `ml-dsa` crate and sign-verified
+before printing. The printed seed is the private key; OpenSSL 3.5+ imports it:
+
+```sh
+openssl genpkey -algorithm ML-DSA-65 -pkeyopt hexseed:<seed> -out ml-dsa.pem
+```
 
 ## CUDA · Linux
 

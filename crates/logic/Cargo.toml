@@ -12,6 +12,7 @@ shallenge = []
 p256-public-key = ["dep:p256", "dep:hmac", "dep:digest"]
 p256-signature = ["dep:p256", "p256/ecdsa", "dep:ecdsa", "dep:hmac", "dep:digest"]
 rsa-pss = [ "dep:digest", "dep:crypto-bigint"]
+ml-dsa-public-key = ["dep:hmac", "dep:digest"]
 self_test = [
     "self_test_solana",
     "self_test_bitcoin",
@@ -20,6 +21,7 @@ self_test = [
     "self_test_p256_public_key",
     "self_test_p256_signature",
     "self_test_rsa_pss",
+    "self_test_ml_dsa_public_key",
 ]
 self_test_support = []
 self_test_solana = ["self_test_support", "solana"]
@@ -29,6 +31,7 @@ self_test_shallenge = ["self_test_support", "shallenge"]
 self_test_p256_public_key = ["self_test_support", "p256-public-key"]
 self_test_p256_signature = ["self_test_support", "p256-signature"]
 self_test_rsa_pss = ["self_test_support", "rsa-pss"]
+self_test_ml_dsa_public_key = ["self_test_support", "ml-dsa-public-key"]
 
 [dependencies]
 crypto-bigint = { version = "0.5.5", default-features = false, features = ["zeroize"], optional = true }

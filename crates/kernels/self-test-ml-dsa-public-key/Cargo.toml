@@ -1,0 +1,13 @@
+[package]
+name = "kernel-self-test-ml-dsa-public-key"
+version = "0.1.0"
+edition = "2024"
+
+# Builds self_test_ml_dsa_public_key.ptx.
+[lib]
+name = "self_test_ml_dsa_public_key"
+crate-type = ["cdylib"]
+
+[dependencies]
+kernel-common = { path = "../common" }
+logic = { path = "../../logic", default-features = false, features = ["self_test_ml_dsa_public_key"] }

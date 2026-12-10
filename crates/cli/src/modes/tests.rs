@@ -4,7 +4,8 @@ use logic::search::candidate_result::{BatchResult, CandidateResult};
 #[cfg(any(
     feature = "p256-public-key",
     feature = "p256-signature",
-    feature = "rsa-pss"
+    feature = "rsa-pss",
+    feature = "ml-dsa-public-key"
 ))]
 pub(crate) fn assert_continuous(
     expected: usize,

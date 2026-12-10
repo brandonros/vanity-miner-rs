@@ -53,6 +53,8 @@ macro_rules! checks {
 pub mod bitcoin;
 #[cfg(feature = "self_test_ethereum")]
 pub mod ethereum;
+#[cfg(feature = "self_test_ml_dsa_public_key")]
+pub mod ml_dsa_public_key;
 #[cfg(feature = "self_test_p256_public_key")]
 pub mod p256_public_key;
 #[cfg(feature = "self_test_p256_signature")]
@@ -108,6 +110,12 @@ pub const MODES: &[Mode] = &[
         name: "rsa_pss",
         checks: rsa_pss::CHECKS,
         run: rsa_pss::run,
+    },
+    #[cfg(feature = "self_test_ml_dsa_public_key")]
+    Mode {
+        name: "ml_dsa_public_key",
+        checks: ml_dsa_public_key::CHECKS,
+        run: ml_dsa_public_key::run,
     },
 ];
 

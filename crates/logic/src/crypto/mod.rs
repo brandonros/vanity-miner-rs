@@ -19,14 +19,18 @@ pub mod secp256k1;
     feature = "shallenge",
     feature = "p256-public-key",
     feature = "p256-signature",
-    feature = "rsa-pss"
+    feature = "rsa-pss",
+    feature = "ml-dsa-public-key"
 ))]
 pub mod sha256;
 #[cfg(any(
     feature = "p256-public-key",
     feature = "p256-signature",
-    feature = "rsa-pss"
+    feature = "rsa-pss",
+    feature = "ml-dsa-public-key"
 ))]
 mod sha256_digest;
 #[cfg(feature = "solana")]
 pub mod sha512;
+#[cfg(feature = "ml-dsa-public-key")]
+pub mod shake256;

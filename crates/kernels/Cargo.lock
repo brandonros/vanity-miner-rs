@@ -242,6 +242,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "kernel-ml-dsa-public-key"
+version = "0.1.0"
+dependencies = [
+ "kernel-common",
+ "logic",
+]
+
+[[package]]
 name = "kernel-p256-public-key"
 version = "0.1.0"
 dependencies = [
@@ -275,6 +283,14 @@ dependencies = [
 
 [[package]]
 name = "kernel-self-test-ethereum"
+version = "0.1.0"
+dependencies = [
+ "kernel-common",
+ "logic",
+]
+
+[[package]]
+name = "kernel-self-test-ml-dsa-public-key"
 version = "0.1.0"
 dependencies = [
  "kernel-common",

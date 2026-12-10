@@ -21,6 +21,9 @@ pub struct Cli {
 // Feature subsets can leave only the public CLI names ending in `Vanity`.
 #[allow(clippy::enum_variant_names)]
 pub enum Command {
+    /// Continuously print ML-DSA-65 keys whose public key has the given hex prefix
+    #[cfg(feature = "ml-dsa-public-key")]
+    MlDsaPublicKeyVanity(crate::modes::ml_dsa_public_key::args::MlDsaPublicArgs),
     /// Search raw RSA-PSS signatures over salts or a message window
     #[cfg(feature = "rsa-pss")]
     RsaPssSignatureVanity(crate::modes::rsa_pss::args::RsaPssArgs),
@@ -50,6 +53,8 @@ pub enum Command {
 impl Command {
     pub fn validate(&self) -> Result<(), Box<dyn Error + Send + Sync>> {
         match self {
+            #[cfg(feature = "ml-dsa-public-key")]
+            Self::MlDsaPublicKeyVanity(args) => args.validate(),
             #[cfg(feature = "rsa-pss")]
             Self::RsaPssSignatureVanity(args) => args.validate(),
             #[cfg(feature = "p256-public-key")]
@@ -171,6 +176,8 @@ pub struct CommandDetails {
 impl Command {
     pub fn details(&self) -> CommandDetails {
         match self {
+            #[cfg(feature = "ml-dsa-public-key")]
+            Self::MlDsaPublicKeyVanity(args) => args.details(),
             #[cfg(feature = "rsa-pss")]
             Self::RsaPssSignatureVanity(args) => args.details(),
             #[cfg(feature = "p256-public-key")]

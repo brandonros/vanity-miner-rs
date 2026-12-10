@@ -13,6 +13,7 @@ use zeroize::Zeroize;
 pub enum CandidateDomain {
     P256PrivateKey,
     P256Ephemeral,
+    MlDsaSeed,
 }
 
 impl CandidateDomain {
@@ -20,6 +21,7 @@ impl CandidateDomain {
         match self {
             Self::P256PrivateKey => b"p256-private-key",
             Self::P256Ephemeral => b"p256-ecdsa-ephemeral",
+            Self::MlDsaSeed => b"ml-dsa-seed",
         }
     }
 }

@@ -4,6 +4,8 @@
 pub mod bitcoin;
 #[cfg(feature = "ethereum")]
 pub mod ethereum;
+#[cfg(feature = "ml-dsa-public-key")]
+pub mod ml_dsa_public_key;
 #[cfg(feature = "p256-public-key")]
 pub mod p256_public_key;
 #[cfg(feature = "p256-signature")]

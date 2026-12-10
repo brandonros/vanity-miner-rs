@@ -44,7 +44,7 @@ jobs:
 
       - name: Build runner without kernels
         run: |
-          nix develop --command cargo build -p vanity-miner --features "gpu,solana,bitcoin,ethereum,shallenge,self_test,rsa-pss,p256-public-key,p256-signature" --release --locked
+          nix develop --command cargo build -p vanity-miner --features "gpu,solana,bitcoin,ethereum,shallenge,self_test,rsa-pss,p256-public-key,p256-signature,ml-dsa-public-key" --release --locked
 
           mkdir -p artifacts
           cp target/release/vanity-miner ./artifacts/vanity-miner-${{ matrix.arch }}

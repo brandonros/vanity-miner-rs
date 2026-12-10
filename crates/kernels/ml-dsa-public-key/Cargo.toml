@@ -1,0 +1,13 @@
+[package]
+name = "kernel-ml-dsa-public-key"
+version = "0.1.0"
+edition = "2024"
+
+# Builds ml_dsa_public_key.ptx.
+[lib]
+name = "ml_dsa_public_key"
+crate-type = ["cdylib"]
+
+[dependencies]
+kernel-common = { path = "../common" }
+logic = { path = "../../logic", default-features = false, features = ["ml-dsa-public-key"] }

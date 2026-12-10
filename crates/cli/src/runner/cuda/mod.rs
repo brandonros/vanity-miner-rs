@@ -67,6 +67,10 @@ impl GpuRunner {
                 ),
             },
             |gpu, ordinal| match command {
+                #[cfg(feature = "ml-dsa-public-key")]
+                Command::MlDsaPublicKeyVanity(args) => {
+                    modes::ml_dsa_public_key::cuda::run(args, gpu, stats.clone(), control.clone())
+                }
                 #[cfg(feature = "p256-public-key")]
                 Command::P256PublicKeyVanity(args) => {
                     modes::p256_public_key::cuda::run(args, gpu, stats.clone(), control.clone())
@@ -169,7 +173,8 @@ impl Runner for GpuRunner {
     feature = "shallenge",
     feature = "p256-public-key",
     feature = "p256-signature",
-    feature = "rsa-pss"
+    feature = "rsa-pss",
+    feature = "ml-dsa-public-key"
 ))]
 pub(crate) mod batch;
 pub(crate) mod buffers;

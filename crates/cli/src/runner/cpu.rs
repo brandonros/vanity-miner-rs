@@ -51,6 +51,10 @@ impl Runner for CpuRunner {
         let _ = &stats;
 
         match command {
+            #[cfg(feature = "ml-dsa-public-key")]
+            Command::MlDsaPublicKeyVanity(args) => {
+                modes::ml_dsa_public_key::cpu::run(args, self.num_threads, stats)
+            }
             #[cfg(feature = "rsa-pss")]
             Command::RsaPssSignatureVanity(args) => {
                 modes::rsa_pss::cpu::run(args, self.num_threads, stats)
