@@ -33,12 +33,18 @@ fn shake32(input: &[u8]) -> [u8; 32] {
 }
 
 fn candidate(prefix: &str) -> CandidateResult {
-    let request = black_box(MlDsaPublicRequest {
-        seed: [0x42; 32],
-        worker: 3,
-    });
+    let request = black_box(MlDsaPublicRequest::new([0x42; 32], 3));
     let pattern = black_box(HexPattern::new(prefix, "", 32).unwrap());
     ml_dsa_public(&request, black_box(4), &pattern)
+}
+
+/// Candidate (3, 4) against a single range `low..=high`.
+fn ranged(low: [u8; 32], high: [u8; 32]) -> CandidateResult {
+    let mut request = MlDsaPublicRequest::new([0x42; 32], 3);
+    request.use_ranges = 1;
+    request.ranges = [low, high, [0xff; 32], [0; 32]];
+    let pattern = HexPattern::new("", "", 32).unwrap();
+    ml_dsa_public(&black_box(request), black_box(4), &black_box(pattern))
 }
 
 checks! {
@@ -82,5 +88,17 @@ checks! {
     fn candidate_miss() -> bool {
         let result = candidate("0d491a");
         result.status == CandidateResult::STATUS_MISS && result.bytes == [0; 256]
+    }
+
+    /// ml-dsa base58 rho ranges are inclusive at both bounds
+    fn candidate_ranges() -> bool {
+        let mut above = RHO_3_4;
+        above[31] += 1;
+        let mut below = RHO_3_4;
+        below[31] -= 1;
+        ranged(RHO_3_4, RHO_3_4).status == CandidateResult::STATUS_MATCH
+            && ranged(below, RHO_3_4).status == CandidateResult::STATUS_MATCH
+            && ranged(above, [0xff; 32]).status == CandidateResult::STATUS_MISS
+            && ranged([0; 32], below).status == CandidateResult::STATUS_MISS
     }
 }

@@ -15,7 +15,7 @@ crypto-cli = []
 p256-public-key = ["logic/p256-public-key", "dep:p256", "crypto-cli"]
 p256-signature = ["logic/p256-signature", "dep:p256", "p256/ecdsa", "crypto-cli"]
 rsa-pss = ["logic/rsa-pss", "dep:rsa", "rsa/hazmat", "dep:num-bigint-dig", "crypto-cli"]
-ml-dsa-public-key = ["logic/ml-dsa-public-key", "dep:ml-dsa", "crypto-cli"]
+ml-dsa-public-key = ["logic/ml-dsa-public-key", "dep:ml-dsa", "dep:num-bigint-dig", "crypto-cli"]
 self_test = [
     "self_test_solana",
     "self_test_bitcoin",

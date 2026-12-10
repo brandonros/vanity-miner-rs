@@ -4,6 +4,7 @@
 //! candidates cost one HMAC and one SHAKE256; only winners run full keygen.
 
 pub(crate) mod args;
+pub(crate) mod base58;
 pub(crate) mod cpu;
 #[cfg(feature = "gpu")]
 pub(crate) mod cuda;
@@ -15,7 +16,7 @@ mod verification;
 
 use crate::runner::session::SearchControl;
 use logic::{
-    modes::ml_dsa_public_key::{RHO_BYTES, candidate_seed, public_rho},
+    modes::ml_dsa_public_key::{MlDsaPublicRequest, RHO_BYTES, candidate_seed, public_rho},
     search::candidate_derivation::{CandidateDeriver, CandidateDomain},
     search::hex_pattern::HexPattern,
 };
@@ -24,7 +25,10 @@ use std::{sync::Arc, thread, time::Duration};
 use zeroize::Zeroizing;
 
 pub struct PublicKeySearch {
+    /// Hex prefix of the raw key.
     pub prefix: String,
+    /// Base58 prefix of the raw key; exclusive with a nonempty hex prefix.
+    pub base58_prefix: Option<String>,
     pub workers: usize,
 }
 
@@ -50,8 +54,29 @@ impl PublicKeySearch {
         })
     }
 
+    /// Request fields that encode the base58 prefix, if any.
+    pub fn ranges(&self) -> Result<Option<([[u8; RHO_BYTES]; 4], f64)>, String> {
+        self.base58_prefix
+            .as_deref()
+            .map(base58::rho_ranges)
+            .transpose()
+    }
+
+    /// Expected candidates per match, as a power of two.
+    pub fn work_bits(&self) -> Result<u32, String> {
+        let hex = self.pattern()?.constrained_bits();
+        Ok(match self.ranges()? {
+            Some((_, fraction)) => (-fraction.log2()).round() as u32 + hex,
+            None => hex,
+        })
+    }
+
     pub fn validate(&self) -> Result<(), String> {
         self.pattern()?;
+        if self.base58_prefix.is_some() && !self.prefix.is_empty() {
+            return Err("use either a hex or a base58 prefix, not both".into());
+        }
+        self.ranges()?;
         if self.workers == 0 {
             return Err("worker count must be nonzero".into());
         }
@@ -79,7 +104,8 @@ pub fn run_device(
 struct Prepared<'a> {
     config: &'a PublicKeySearch,
     pattern: HexPattern,
-    seed: Zeroizing<[u8; 32]>,
+    /// Search seed and base58 ranges, as sent to the device.
+    request: Zeroizing<MlDsaPublicRequest>,
     deriver: CandidateDeriver,
 }
 
@@ -92,12 +118,22 @@ impl<'a> Prepared<'a> {
             .try_fill_bytes(seed.as_mut())
             .map_err(|_| "OS cryptographic entropy unavailable")?;
         let deriver = CandidateDeriver::new(*seed, CandidateDomain::MlDsaSeed, [0; 32], [0; 32]);
+        let mut request = Zeroizing::new(MlDsaPublicRequest::new(*seed, 0));
+        if let Some((ranges, _)) = config.ranges()? {
+            request.use_ranges = 1;
+            request.ranges = ranges;
+        }
         Ok(Self {
             config,
             pattern,
-            seed,
+            request,
             deriver,
         })
+    }
+
+    /// The device filter: hex pattern and base58 ranges on `rho`.
+    fn passes_filter(&self, rho: &[u8; RHO_BYTES]) -> bool {
+        self.pattern.matches(rho) && self.request.rho_in_ranges(rho)
     }
 
     fn winner(&self, worker: u64, counter: u64) -> Winner {
@@ -118,7 +154,8 @@ fn run(
         None => prepared
             .search_cpu(&control)?
             .map(|winner| prepared.format_winner(winner))
-            .transpose()?,
+            .transpose()?
+            .flatten(),
     };
     let found = output.is_some();
     if let Some(record) = &output {

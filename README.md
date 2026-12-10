@@ -37,6 +37,10 @@ Address searches accept `--prefix` and `--suffix`; signature searches also need
 `ml-dsa-public-key-vanity --prefix <hex>` searches FIPS 204 key-generation
 seeds. The first 32 public-key bytes are `rho = SHAKE256(seed || 6 || 5)`, so a
 candidate costs one HMAC and one SHAKE256; up to 64 hex digits, prefix only.
+`--base58-prefix <text>` instead matches the Bitcoin-alphabet base58 of the raw
+key (up to 40 characters). The key encodes to 2665 or 2666 digits, so first
+characters past about `Q` are roughly 20x rarer; the startup estimate accounts
+for it.
 Each match is rebuilt with the RustCrypto `ml-dsa` crate and sign-verified
 before printing. The printed seed is the private key; OpenSSL 3.5+ imports it:
 

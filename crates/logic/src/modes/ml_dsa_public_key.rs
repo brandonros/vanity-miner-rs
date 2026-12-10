@@ -24,6 +24,31 @@ pub const PUBLIC_KEY_BYTES: usize = 1952;
 pub struct MlDsaPublicRequest {
     pub seed: [u8; 32],
     pub worker: u64,
+    /// Nonzero: `rho` must also lie in one of the inclusive big-endian ranges
+    /// `ranges[0]..=ranges[1]` or `ranges[2]..=ranges[3]` and have a nonzero
+    /// first byte. A base58 prefix of the whole key reduces to such ranges.
+    pub use_ranges: u32,
+    pub reserved: u32,
+    pub ranges: [[u8; RHO_BYTES]; 4],
+}
+
+impl MlDsaPublicRequest {
+    pub const fn new(seed: [u8; 32], worker: u64) -> Self {
+        Self {
+            seed,
+            worker,
+            use_ranges: 0,
+            reserved: 0,
+            ranges: [[0; RHO_BYTES]; 4],
+        }
+    }
+
+    /// An empty range is encoded with its low bound above its high bound.
+    pub fn rho_in_ranges(&self, rho: &[u8; RHO_BYTES]) -> bool {
+        let r = &self.ranges;
+        self.use_ranges == 0
+            || (rho[0] != 0 && ((r[0] <= *rho && *rho <= r[1]) || (r[2] <= *rho && *rho <= r[3])))
+    }
 }
 
 /// The seed `xi` of candidate `counter`; the derivation also used by the host.
@@ -48,7 +73,7 @@ pub fn ml_dsa_public(
     let mut xi = candidate_seed(&deriver, request.worker, counter);
     let rho = public_rho(&xi);
     zeroize::Zeroize::zeroize(&mut xi);
-    if pattern.matches(&rho) {
+    if pattern.matches(&rho) && request.rho_in_ranges(&rho) {
         CandidateResult::matched(&rho)
     } else {
         CandidateResult::MISS
@@ -59,6 +84,9 @@ impl zeroize::Zeroize for MlDsaPublicRequest {
     fn zeroize(&mut self) {
         self.seed.zeroize();
         self.worker.zeroize();
+        self.use_ranges.zeroize();
+        self.reserved.zeroize();
+        self.ranges.zeroize();
     }
 }
 
@@ -67,8 +95,25 @@ unsafe impl crate::search::device_record::DeviceRecord for MlDsaPublicRequest {}
 
 #[cfg(test)]
 mod tests {
+    use super::*;
+
+    #[test]
+    fn ranges_are_inclusive_and_reject_zero_first_byte() {
+        let mut request = MlDsaPublicRequest::new([0; 32], 0);
+        assert!(request.rho_in_ranges(&[0; 32]));
+        request.use_ranges = 1;
+        request.ranges = [[0x10; 32], [0x20; 32], [0xff; 32], [0; 32]];
+        assert!(request.rho_in_ranges(&[0x10; 32]));
+        assert!(request.rho_in_ranges(&[0x20; 32]));
+        assert!(!request.rho_in_ranges(&[0x21; 32]));
+        assert!(!request.rho_in_ranges(&[0x0f; 32]));
+        request.ranges[0] = [0; 32];
+        assert!(!request.rho_in_ranges(&[0; 32]));
+        assert!(request.rho_in_ranges(&[1; 32]));
+    }
+
     #[test]
     fn request_has_no_implicit_padding() {
-        assert_eq!(core::mem::size_of::<super::MlDsaPublicRequest>(), 40);
+        assert_eq!(core::mem::size_of::<super::MlDsaPublicRequest>(), 176);
     }
 }

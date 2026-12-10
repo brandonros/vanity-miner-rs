@@ -16,7 +16,15 @@ fn evaluate_batch(
 fn config(prefix: &str) -> PublicKeySearch {
     PublicKeySearch {
         prefix: prefix.into(),
+        base58_prefix: None,
         workers: 4,
+    }
+}
+
+fn base58_config(prefix: &str) -> PublicKeySearch {
+    PublicKeySearch {
+        base58_prefix: Some(prefix.into()),
+        ..config("")
     }
 }
 
@@ -110,4 +118,50 @@ fn assert_openssl_agrees(seed: &[u8], public: &[u8]) {
     assert!(generated.status.success() && exported.status.success());
     // SubjectPublicKeyInfo: a fixed 22-byte header, then the raw key.
     assert_eq!(&exported.stdout[22..], public);
+}
+
+fn text_field<'a>(record: &'a str, name: &str) -> &'a str {
+    record
+        .lines()
+        .find_map(|line| {
+            line.split_once("] ")?
+                .1
+                .strip_prefix(name)?
+                .strip_prefix('=')
+        })
+        .expect("missing console output field")
+}
+
+#[test]
+fn cpu_and_device_find_base58_prefixes() {
+    for (prefix, device) in [("2a", false), ("2a", true), ("Ab", false)] {
+        let config = base58_config(prefix);
+        let control = Arc::new(SearchControl::new());
+        let report = if device {
+            run_device(&config, control, &mut evaluate_batch)
+        } else {
+            run_cpu(&config, control)
+        }
+        .unwrap();
+        let record = report.output.unwrap();
+        let public = crate::modes::tests::console_field(&record, "public_key");
+        let encoded = text_field(&record, "public_key_base58");
+        assert!(encoded.starts_with(prefix));
+        assert_eq!(encoded, base58::encode(&public));
+    }
+}
+
+#[test]
+fn base58_and_hex_prefixes_are_exclusive() {
+    use crate::args::Cli;
+    use clap::Parser;
+    let parse = |argv: &[&str]| {
+        let mut full = vec!["vanity-miner", "ml-dsa-public-key-vanity"];
+        full.extend(argv);
+        Cli::try_parse_from(full).map(|cli| cli.command.validate())
+    };
+    assert!(parse(&["--base58-prefix", "Near"]).unwrap().is_ok());
+    assert!(parse(&["--prefix", "ab", "--base58-prefix", "Near"]).is_err());
+    assert!(parse(&["--base58-prefix", "0x"]).unwrap().is_err());
+    assert!(base58_config("2").work_bits().unwrap() < base58_config("z").work_bits().unwrap());
 }

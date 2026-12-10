@@ -3,7 +3,6 @@ use super::*;
 impl Prepared<'_> {
     pub(super) fn search_cpu(&self, control: &SearchControl) -> Result<Option<Winner>, String> {
         let config = self.config;
-        let pattern = &self.pattern;
         thread::scope(|scope| {
             let mut handles = Vec::new();
             for worker in 0..config.workers {
@@ -16,12 +15,17 @@ impl Prepared<'_> {
                             }
                             let winner = self.winner(worker as u64, counter);
                             control.add_tested(1);
-                            if !pattern.matches(&winner.rho) {
+                            if !self.passes_filter(&winner.rho) {
                                 continue;
                             }
-                            if let Err(error) = self.verify_winner(&winner) {
-                                control.cancel();
-                                return Err(error);
+                            match self.verify_winner(&winner) {
+                                Ok(Some(_)) => {}
+                                // Straddled a truncated base58 bound: not a match.
+                                Ok(None) => continue,
+                                Err(error) => {
+                                    control.cancel();
+                                    return Err(error);
+                                }
                             }
                             if control.claim_verified_winner() {
                                 return Ok(Some(winner));
@@ -45,7 +49,7 @@ pub fn run(
 ) -> crate::runner::RunResult {
     use crate::runner::{progress::estimate, session::run_controlled};
     let config = args.config(workers);
-    estimate(config.pattern()?.constrained_bits());
+    estimate(config.work_bits()?);
     run_controlled(stats, "keys", |control| {
         crate::modes::ml_dsa_public_key::run_cpu(&config, control).map(|report| report.found)
     })
